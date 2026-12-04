@@ -43,6 +43,26 @@ const ogImageUrl = image
 	})();
 </script>
 
+<!-- Carry root state across View Transitions.
+     Astro's swap wipes every attribute on <html> and re-applies only the
+     incoming page's (which has just `lang`), and the bootstrap above is
+     skipped on navigation because Astro marks same-content inline scripts as
+     already executed. So data-theme / data-toc would reset on every internal
+     link. astro:before-swap fires before the swap, so writing onto the
+     incoming document's <html> happens before Astro reads it. -->
+<script is:inline>
+	document.addEventListener('astro:before-swap', (ev) => {
+		const from = document.documentElement;
+		const to = ev.newDocument && ev.newDocument.documentElement;
+		if (!to) return;
+		for (const name of ['data-theme', 'data-toc']) {
+			const value = from.getAttribute(name);
+			if (value === null) to.removeAttribute(name);
+			else to.setAttribute(name, value);
+		}
+	});
+</script>
+
 <!-- Global Metadata -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />

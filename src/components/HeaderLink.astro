@@ -4,9 +4,14 @@ import type { HTMLAttributes } from 'astro/types';
 type Props = HTMLAttributes<'a'>;
 
 const { href, class: className, ...props } = Astro.props;
-const pathname = Astro.url.pathname.replace(import.meta.env.BASE_URL, '');
-const subpath = pathname.match(/[^\/]+/g);
-const isActive = href === pathname || href === '/' + (subpath?.[0] || '');
+// Strip the base prefix and surrounding slashes from both sides before
+// comparing: href arrives base-prefixed ("/My-Blog/blog/") while pathname
+// has to be stripped, so comparing one against the other never matched and
+// .active was dead on every page.
+const strip = (s: string) => s.replace(import.meta.env.BASE_URL, '').replace(/^\/+|\/+$/g, '');
+const cur = strip(Astro.url.pathname);
+const tgt = strip(String(href ?? ''));
+const isActive = tgt === '' ? cur === '' : cur === tgt || cur.startsWith(tgt + '/');
 ---
 
 <a href={href} class:list={[className, { active: isActive }]} {...props}>
